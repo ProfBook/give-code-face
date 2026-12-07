@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Grade Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
+  <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
+  <style>
+    :root {
+      --bg-1: #eef2ff;
+      --bg-2: #fdf2f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bubble: #f3f4f6;
+      --accent: #4f46e5;
+      --accent-2: #7c3aed;
+      --accent-text: #ffffff;
+      --good-bg: #ecfdf5; --good: #047857;
+      --bad-bg: #fef2f2;  --bad: #b91c1c;
+      --info-bg: #eef2ff; --info: #3730a3;
+      --shadow: 0 20px 50px -12px rgba(79, 70, 229, 0.25), 0 4px 12px rgba(0,0,0,0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-1: #0f172a;
+        --bg-2: #1e1b4b;
+        --card: #111827;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #1f2937;
+        --bubble: #1f2937;
+        --good-bg: #052e22; --good: #6ee7b7;
+        --bad-bg: #3b0d0d;  --bad: #fca5a5;
+        --info-bg: #1e1b4b; --info: #c7d2fe;
+        --shadow: 0 20px 50px -12px rgba(0,0,0,0.6);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      max-height: 820px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 22px;
+      padding-top: max(20px, env(safe-area-inset-top));
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .logo {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.18);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .logo svg { width: 26px; height: 26px; }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
+    header p  { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.85; }
+
+    /* Conversation */
+    #log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scroll-behavior: smooth;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      line-height: 1.45;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      animation: pop 0.18s ease-out;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .msg.prompt {
+      align-self: flex-start;
+      background: var(--bubble);
+      border-bottom-left-radius: 6px;
+      font-weight: 500;
+    }
+    .msg.in {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text);
+      border-bottom-right-radius: 6px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .msg.in.empty { font-style: italic; opacity: 0.75; font-family: inherit; }
+    .msg.out {
+      align-self: flex-start;
+      background: var(--bubble);
+      border-bottom-left-radius: 6px;
+    }
+    .msg.out.info { background: var(--info-bg); color: var(--info); font-weight: 600; }
+    .msg.out.good { background: var(--good-bg); color: var(--good); }
+    .msg.out.bad  { background: var(--bad-bg);  color: var(--bad); }
+    .msg.err {
+      align-self: flex-start;
+      background: var(--bad-bg);
+      color: var(--bad);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    .msg.sys {
+      align-self: center;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      text-align: center;
+    }
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      margin-right: 6px;
+      vertical-align: -1px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Composer */
+    form {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 16px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 16px; /* prevents iOS zoom on focus */
+      color: var(--text);
+      background: var(--bubble);
+      padding: 13px 18px;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus { border-color: var(--accent); background: var(--card); }
+    button {
+      flex-shrink: 0;
+      width: 48px; height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      display: grid; place-items: center;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.94); }
+    button svg { width: 20px; height: 20px; }
+    button:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Phones: edge-to-edge card */
+    @media (max-width: 600px) {
+      .app { padding: 0; }
+      .card { max-height: none; border-radius: 0; box-shadow: none; }
+      .msg { max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <header>
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10 12 5 2 10l10 5 10-5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Grade Checker</h1>
+          <p>Law · Calculus · CS</p>
+        </div>
+      </header>
+
+      <div id="log" aria-live="polite">
+        <div class="msg sys"><span class="spinner"></span>Loading Python…</div>
+      </div>
+
+      <form id="form" autocomplete="off">
+        <input id="answer" type="text" placeholder="Type your answer…"
+               aria-label="Your answer" autocapitalize="off" autocorrect="off"
+               spellcheck="false" enterkeyhint="send" disabled>
+        <button id="submit" type="submit" aria-label="Enter" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="py">
+from pyscript import document
+from pyodide.ffi import create_proxy
+
+log = document.getElementById("log")
+form = document.getElementById("form")
+answer = document.getElementById("answer")
+submit_btn = document.getElementById("submit")
+
+
+def _append(text, cls):
+    el = document.createElement("div")
+    el.className = "msg " + cls
+    el.textContent = text
+    log.appendChild(el)
+    log.scrollTop = log.scrollHeight
+
+
+def print(text=""):
+    # Same text as the original print(); colour is purely cosmetic.
+    text = str(text)
+    if text.startswith("Your "):
+        tone = "info"
+    elif text.startswith("Congratulations") or text == "You have passed the course.":
+        tone = "good"
+    elif (text.startswith("Unfortunately") or text.startswith("Invalid")
+          or text.startswith("No scores") or text == "You have failed the course."):
+        tone = "bad"
+    else:
+        tone = ""
+    _append(text, ("out " + tone).strip())
+
+
+# ---------------------------------------------------------------------------
+# The original program, line for line. `input(prompt)` became `(yield prompt)`
+# so the browser can supply the answer, and `exit()` became `return`.
+# ---------------------------------------------------------------------------
+def program():
+    # Grade Checker
+    law_score = None
+    calculus_score = None
+    cs_score = None
+    while law_score is None or calculus_score is None or cs_score is None:
+        course_name = (yield "Enter the course name, either Law, Calculus, or CS: ")
+        if course_name == "Law" or course_name == "law":
+            quiz_scores = [float(x) for x in (yield "Enter the scores separated by spaces: ").split()]
+            for score in quiz_scores:
+                if score < 0 or score > 100:
+                    print("Invalid score entered. Please enter scores between 0 and 100.")
+                    return
+            total = 0
+            count = 0
+            for score in quiz_scores:
+                total += score
+                count += 1
+            if count > 0:
+                quiz_average = total / count
+            else:
+                print("No scores entered.")
+                continue
+            midterm_score = float((yield "Enter the midterm score: "))
+            if midterm_score < 0 or midterm_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            final_score = float((yield "Enter the final exam score: "))
+            if final_score < 0 or final_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            law_score = (quiz_average * 0.2) + (midterm_score * 0.3) + (final_score * 0.5)
+            score = law_score
+        elif course_name == "Calculus" or course_name == "calculus":
+            quiz_scores = [float(x) for x in (yield "Enter the scores separated by spaces: ").split()]
+            for score in quiz_scores:
+                if score < 0 or score > 100:
+                    print("Invalid score entered. Please enter scores between 0 and 100.")
+                    return
+            total = 0
+            count = 0
+            for score in quiz_scores:
+                total += score
+                count += 1
+            if count > 0:
+                quiz_average = total / count
+            else:
+                print("No scores entered.")
+                continue
+            midterm_score = float((yield "Enter the midterm score: "))
+            if midterm_score < 0 or midterm_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            final_score = float((yield "Enter the final exam score: "))
+            if final_score < 0 or final_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            calculus_score = (quiz_average * 0.25) + (midterm_score * 0.35) + (final_score * 0.4)
+            score = calculus_score
+        elif course_name == "CS" or course_name == "cs" or course_name == "Computer Science" or course_name == "computer science":
+            quiz_scores = [float(x) for x in (yield "Enter the scores separated by spaces: ").split()]
+            for score in quiz_scores:
+                if score < 0 or score > 100:
+                    print("Invalid score entered. Please enter scores between 0 and 100.")
+                    return
+            total = 0
+            count = 0
+            for score in quiz_scores:
+                total += score
+                count += 1
+            if count > 0:
+                quiz_average = total / count
+            else:
+                print("No scores entered.")
+                continue
+            midterm_score = float((yield "Enter the midterm score: "))
+            if midterm_score < 0 or midterm_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            final_score = float((yield "Enter the final exam score: "))
+            if final_score < 0 or final_score > 100:
+                print("Invalid score entered. Please enter a single score between 0 and 100.")
+                return
+            cs_score = (quiz_average * 0.3) + (midterm_score * 0.3) + (final_score * 0.4)
+            score = cs_score
+        else:
+            print("Invalid course name entered. Please enter either Law, Calculus, or CS.")
+            continue
+        print(f"Your final score for {course_name} is: {score:.2f}")
+        if score >= 85:
+            print("Congratulations! Your grade is an A+.")
+        elif score >= 80:
+            print("Congratulations! Your grade is an A.")
+        elif score >= 75:
+            print("Congratulations! Your grade is a B+.")
+        elif score >= 70:
+            print("Congratulations! Your grade is a B.")
+        elif score >= 65:
+            print("Congratulations! Your grade is a C+.")
+        elif score >= 60:
+            print("Congratulations! Your grade is a C.")
+        else:
+            print("Unfortunately, your grade is below a C.")
+        if score >= 60:
+            print("You have passed the course.")
+        else:
+            print("You have failed the course.")
+    weighted_average_score = (law_score*3 +calculus_score*4 +cs_score*4)/11
+    print(f"Your weighted average score is: {weighted_average_score:.2f}")
+    if weighted_average_score >= 80:
+        print("Congratulations! Your overall GPA is a 4.0.")
+    elif weighted_average_score >= 75:
+        print("Congratulations! Your overall GPA is a 3.5.")
+    elif weighted_average_score >= 70:
+        print("Congratulations! Your overall GPA is a 3.0.")
+    elif weighted_average_score >= 65:
+        print("Congratulations! Your overall GPA is a 2.5.")
+    elif weighted_average_score >= 60:
+        print("Congratulations! Your overall GPA is a 2.0.")
+    else:
+        print("Unfortunately, your overall GPA is below a 2.0.")
+
+
+# ---------------------------------------------------------------------------
+# Browser plumbing: feeds each typed answer into the program above.
+# ---------------------------------------------------------------------------
+gen = program()
+current_prompt = None
+
+
+def finish():
+    global current_prompt
+    current_prompt = None
+    answer.disabled = True
+    submit_btn.disabled = True
+    answer.placeholder = "Finished"
+    _append("Program ended. Reload the page to run it again.", "sys")
+
+
+def show_prompt(p):
+    global current_prompt
+    current_prompt = p
+    _append(p, "prompt")
+    answer.value = ""
+    answer.focus()
+
+
+def on_submit(event):
+    event.preventDefault()
+    if current_prompt is None:
+        return
+    value = answer.value
+    if value == "":
+        _append("(empty)", "in empty")
+    else:
+        _append(value, "in")
+    try:
+        show_prompt(gen.send(value))
+    except StopIteration:
+        finish()
+    except Exception as e:  # same point where the desktop script would crash
+        _append(f"{type(e).__name__}: {e}", "err")
+        finish()
+
+
+log.innerHTML = ""
+form.addEventListener("submit", create_proxy(on_submit))
+answer.disabled = False
+submit_btn.disabled = False
+show_prompt(next(gen))
+  </script>
+</body>
+</html>
