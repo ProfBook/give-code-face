@@ -7,7 +7,7 @@
 | **Platform** | Google Antigravity (agentic AI coding assistant app, macOS) |
 | **Model** | Claude Opus 5.5 (Medium) |
 | **Other AI tools used** | Antigravity's built-in browser agent (running on a lighter "Flash" model) took the screenshots in `screenshots/`. The Gemini API was **not** used: there was no API key set up, so the README was written by the main model, copying the style of my comments in `main.py`. |
-| **Non-AI tools** | PyScript 2025.11.2 (runs the Python in the browser), Mermaid CLI (rendered `plan.png`), GitHub Pages (hosting) |
+| **Non-AI tools** | PyScript 2025.11.2 (runs the Python in the browser), Mermaid flowchart syntax, rendered to `plan.png` with the Kroki web service (kroki.io), GitHub Pages (hosting) |
 
 ## First three prompts (verbatim)
 
